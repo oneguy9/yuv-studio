@@ -1,7 +1,8 @@
 // Checks insert-drag and speed changes (shared/ops.ts): clips make room the way an editor user expects.
 // Run: npm run test:edit
-import { OPS, addCaption, addMediaClip, addTextClip, addTrack, copyCaptionTrack, insertClip, moveClipToNewTrack, newProject, placeClip, setCaptionPreset, setCaptionTexts, setClipSpeed, trimClip } from '../shared/ops';
+import { OPS, addCaption, addMediaClip, addTextClip, addTrack, copyCaptionTrack, insertClip, moveClipToNewTrack, newProject, placeClip, setCaptionPreset, setCaptionTexts, setClipSpeed, trimClip, updateClip } from '../shared/ops';
 import { applyStarter } from '../shared/starters';
+import { audioFades } from '../shared/types';
 import type { Project } from '../shared/types';
 
 let fail = 0;
@@ -198,6 +199,16 @@ const order = (p: Project, trackId: string, ids: string[]) => p.tracks.find((t) 
     setClipSpeed(p, ids[0], 0.5, 'overwrite'); // ends at 8: covers the second clip exactly
     const left = p.tracks.find((t) => t.id === v1.id)!.clips;
     ok(left.length === 2 && !find(p, ids[1]) && find(p, ids[2])!.start === 8, `speed overwrite: the covered clip is gone (${left.length} clips)`);
+  }
+  {
+    // A hand-set audio fade decouples from the transition; null re-links it (the triangle follows the dip again).
+    const { p, ids } = base();
+    updateClip(p, ids[0], { tout: { type: 'dip', duration: 1.8 } } as any);
+    updateClip(p, ids[0], { fadeOut: 1.3 });
+    ok(audioFades(find(p, ids[0])!)[1] === 1.3, `hand-set fade wins (${audioFades(find(p, ids[0])!)[1]})`);
+    updateClip(p, ids[0], { fadeOut: null } as any);
+    const c = find(p, ids[0])!;
+    ok(audioFades(c)[1] === 1.8 && !JSON.stringify(c).includes('fadeOut'), `null re-links the fade to the transition (${audioFades(c)[1]})`);
   }
 }
 console.log(fail ? `${fail} FAILED` : 'all passed');

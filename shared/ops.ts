@@ -617,6 +617,9 @@ export function updateClip(p: Project, clipId: string, patch: Partial<Clip>) {
     if (rest.lut !== null && typeof rest.lut !== 'string') throw Object.assign(new Error('lut must be a LUT id or null'), { status: 400 });
     if (!rest.lut) rest.lut = undefined;
   }
+  // null clears a hand-set audio fade, so the sound follows the clip's transition again (audioFades).
+  if (rest.fadeIn === null) rest.fadeIn = undefined;
+  if (rest.fadeOut === null) rest.fadeOut = undefined;
   if (rest.speed != null) {
     const speed = clamp(rest.speed, 0.1, 8);
     // the animation keeps its place in the picture: it stretches with the clip
